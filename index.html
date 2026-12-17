@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Geeta Palace, Murena | गीता पैलेस, मुरैना</title>
+
+  <!-- iPhone / iOS Standalone App (PWA) Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Geeta Palace" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#58111c" />
+
+  <!-- Built-in SVG App Icon (Auto-converted to PNG for iPhone Home Screen) -->
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%2358111c'/%3E%3Crect x='10' y='10' width='160' height='160' rx='28' fill='none' stroke='%23c59b27' stroke-width='4'/%3E%3Ctext x='90' y='112' font-family='Georgia,serif' font-size='78' font-weight='bold' text-anchor='middle' fill='%23f3e7c3'%3EGP%3C/text%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter, Playfair Display & Noto Sans Devanagari -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            royal: {
+              maroon: '#7c1d2b',
+              dark: '#58111c',
+              light: '#9e2a3b',
+              gold: '#c59b27',
+              goldLight: '#f3e7c3',
+              ivory: '#fdfbf7',
+              cream: '#f7f2e7'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Devanagari', 'sans-serif'],
+            serif: ['Playfair Display', 'Noto Sans Devanagari', 'serif'],
+            hindi: ['Noto Sans Devanagari', 'Inter', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #fdfbf7;
+      font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(68px + env(safe-area-inset-bottom));
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @media (min-width: 768px) {
+      body { padding-bottom: 0; }
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Clean Print Stylesheet for Bilingual Receipt */
+    @media print {
+      body { padding: 0 !important; }
+      body * { visibility: hidden; }
+      #printable-receipt, #printable-receipt * { visibility: visible; }
+      #printable-receipt {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 16px;
+        box-shadow: none !important;
+        border: 2px solid #7c1d2b !important;
+        background: #ffffff !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 max-w-sm ml-auto pointer-events-none"></div>
+
+  <!-- Payment Collection Modal -->
+  <div id="payment-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border border-amber-200 overflow-hidden">
+      <div class="bg-royal-maroon text-white px-6 py-4 flex justify-between items-center">
+        <div>
+          <h3 class="font-bold text-lg">Record Balance Payment</h3>
+          <p class="text-xs text-amber-200 font-hindi">शेष राशि भुगतान दर्ज करें</p>
+        </div>
+        <button onclick="closePaymentModal()" class="text-white/80 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+      <form id="payment-modal-form" class="p-6 space-y-4">
+        <input type="hidden" id="modal-booking-id" />
+        <div class="bg-royal-cream p-3.5 rounded-xl border border-amber-200/80 text-sm space-y-1">
+          <div class="flex justify-between">
+            <span class="text-slate-600">Customer / ग्राहक:</span>
+            <span id="modal-customer-name" class="font-semibold text-slate-900"></span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-600">Pending Balance / शेष राशि:</span>
+            <span id="modal-pending-amount" class="font-bold text-royal-maroon"></span>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Amount Received (₹) / प्राप्त राशि *</label>
+          <input type="number" id="modal-pay-amount" required min="1" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-royal-maroon outline-none" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Payment Mode / भुगतान माध्यम</label>
+          <select id="modal-pay-mode" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-royal-maroon outline-none bg-white">
+            <option value="UPI / Online">UPI / Online</option>
+            <option value="Cash / नकद">Cash / नकद</option>
+            <option value="Bank Transfer / NEFT">Bank Transfer / NEFT</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closePaymentModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium text-sm">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-royal-maroon hover:bg-royal-dark text-white font-semibold text-sm shadow-sm">
+            <i class="fa-solid fa-check mr-1.5"></i> Update Receipt
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top Branded Header -->
+  <header class="bg-gradient-to-r from-royal-dark via-royal-maroon to-royal-dark text-white shadow-lg border-b-4 border-royal-gold no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-royal-gold/20 border border-royal-gold flex items-center justify-center text-royal-gold shrink-0">
+            <i class="fa-solid fa-gopuram text-lg sm:text-2xl"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h1 class="font-serif text-base sm:text-2xl font-bold tracking-wide text-white">GEETA PALACE, MURENA</h1>
+              <span class="hidden sm:inline text-royal-gold font-bold">|</span>
+              <span class="font-hindi text-sm sm:text-xl font-bold text-amber-200">गीता पैलेस, मुरैना</span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-amber-100/90 mt-0.5 hidden sm:block">
+              Marriage Garden ERP • 2 AC + 1 Non-AC Rooms • Bilingual Billing & WhatsApp
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="hidden lg:block bg-white/10 border border-white/15 rounded-xl px-3.5 py-2 text-xs">
+            <div class="text-amber-200 font-medium">Green-API: <span id="hdr-wa-id" class="font-bold text-white">710722686373</span></div>
+            <div class="font-semibold text-white mt-0.5">Email: <span id="hdr-email-id" class="text-amber-200">ddstsh@gmail.com</span></div>
+          </div>
+          <button onclick="openSettingsModal()" class="px-3 py-2 rounded-xl bg-royal-gold hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-gear"></i>
+            <span class="hidden sm:inline">API Settings</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex overflow-x-auto gap-2 mt-4 pt-3 border-t border-white/15 no-scrollbar">
+        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-btn px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap bg-royal-gold text-slate-950 shadow-sm">
+          <i class="fa-solid fa-chart-pie"></i><span>Dashboard & Bookings</span>
+        </button>
+        <button onclick="switchTab('new-booking')" id="tab-new-booking" class="nav-btn px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-white/90 hover:bg-white/10">
+          <i class="fa-solid fa-calendar-plus"></i><span>New Booking / नई बुकिंग</span>
+        </button>
+        <button onclick="switchTab('receipt-dispatch')" id="tab-receipt-dispatch" class="nav-btn px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-white/90 hover:bg-white/10">
+          <i class="fa-solid fa-file-invoice"></i><span>Receipt & WhatsApp</span>
+        </button>
+        <button onclick="switchTab('rooms-facilities')" id="tab-rooms-facilities" class="nav-btn px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-white/90 hover:bg-white/10">
+          <i class="fa-solid fa-scale-balanced"></i><span>Rooms & Rules</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+
+    <!-- TAB 1: DASHBOARD & BOOKINGS -->
+    <section id="view-dashboard" class="space-y-4 sm:space-y-6">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-amber-200/80 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500">Bookings</span>
+            <span class="w-8 h-8 rounded-xl bg-royal-maroon/10 text-royal-maroon flex items-center justify-center"><i class="fa-solid fa-calendar-check text-xs"></i></span>
+          </div>
+          <div id="kpi-total-bookings" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1.5">0</div>
+          <p class="text-[11px] text-slate-500 font-hindi">कुल कन्फर्म बुकिंग</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-amber-200/80 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500">Advance</span>
+            <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-indian-rupee-sign text-xs"></i></span>
+          </div>
+          <div id="kpi-total-collected" class="text-xl sm:text-2xl font-bold text-emerald-700 mt-1.5">₹0</div>
+          <p class="text-[11px] text-slate-500 font-hindi">प्राप्त अग्रिम राशि</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-amber-200/80 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500">Pending</span>
+            <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center"><i class="fa-solid fa-hourglass-half text-xs"></i></span>
+          </div>
+          <div id="kpi-total-pending" class="text-xl sm:text-2xl font-bold text-amber-700 mt-1.5">₹0</div>
+          <p class="text-[11px] text-slate-500 font-hindi">शेष बकाया</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-amber-200/80 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500">15d Alerts</span>
+            <span class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center"><i class="fa-solid fa-bell text-xs"></i></span>
+          </div>
+          <div id="kpi-urgent-alerts" class="text-xl sm:text-2xl font-bold text-rose-700 mt-1.5">0</div>
+          <p class="text-[11px] text-slate-500 font-hindi">शीघ्र देय भुगतान</p>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-amber-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="relative flex-1 max-w-md">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input type="text" id="search-bookings" oninput="renderBookingsTable()" placeholder="Search name, phone, or receipt no..." class="w-full pl-10 pr-4 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-royal-maroon outline-none" />
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="filter-status" onchange="renderBookingsTable()" class="flex-1 sm:flex-none px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white outline-none">
+            <option value="all">All Bookings</option>
+            <option value="pending">Balance Pending</option>
+            <option value="paid">Fully Paid</option>
+          </select>
+          <button onclick="switchTab('new-booking')" class="px-4 py-2 bg-royal-maroon hover:bg-royal-dark text-white text-sm font-semibold rounded-xl shadow-xs flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-plus"></i><span>New</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bookings List -->
+      <div class="bg-white rounded-2xl border border-amber-200/80 shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-royal-cream border-b border-amber-200 text-xs font-bold uppercase text-slate-700">
+                <th class="py-3 px-4">Receipt & Date</th>
+                <th class="py-3 px-4">Customer / ग्राहक</th>
+                <th class="py-3 px-4 hidden sm:table-cell">Facilities</th>
+                <th class="py-3 px-4">Payment</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="bookings-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: NEW BOOKING FORM -->
+    <section id="view-new-booking" class="hidden">
+      <div class="max-w-4xl mx-auto bg-white rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
+        <div class="bg-royal-maroon text-white px-5 py-4 flex items-center justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold">New Marriage Garden Booking</h2>
+            <p class="text-xs text-amber-200 font-hindi">गीता पैलेस, मुरैना — नई बुकिंग एवं रसीद निर्माण</p>
+          </div>
+          <span class="hidden sm:inline px-3 py-1 rounded-full bg-white/15 text-xs font-semibold">Green-API + Email</span>
+        </div>
+
+        <form id="new-booking-form" class="p-4 sm:p-6 space-y-5">
+          <div id="date-conflict-alert" class="hidden bg-rose-50 border-l-4 border-rose-600 p-3.5 rounded-r-xl text-rose-800 text-sm">
+            <p class="font-bold">Date Already Booked! / यह तिथि पहले से बुक है!</p>
+            <p id="date-conflict-msg" class="mt-0.5 text-xs"></p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">Customer Full Name / ग्राहक का नाम *</label>
+              <input type="text" id="inp-name" required placeholder="e.g., Rajesh Sharma / राजेश शर्मा" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-royal-maroon outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">WhatsApp Mobile / मोबाइल नंबर *</label>
+              <input type="tel" id="inp-phone" required placeholder="9826012345" pattern="[0-9]{10}" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-royal-maroon outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">Customer Email / ईमेल पता *</label>
+              <input type="email" id="inp-email" required placeholder="customer@email.com" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-royal-maroon outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">Event Type / कार्यक्रम *</label>
+              <select id="inp-event-type" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white outline-none text-sm">
+                <option value="Wedding / शादी समारोह">Wedding / शादी समारोह</option>
+                <option value="Tilak & Engagement / तिलक एवं सगाई">Tilak & Engagement / तिलक एवं सगाई</option>
+                <option value="Reception / रिसेप्शन">Reception / रिसेप्शन</option>
+                <option value="Haldi & Mehendi / हल्दी एवं मेहंदी">Haldi & Mehendi / हल्दी एवं मेहंदी</option>
+                <option value="Social / Family Function / पारिवारिक कार्यक्रम">Social / Family Function</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">Event Date / कार्यक्रम की दिनांक *</label>
+              <input type="date" id="inp-event-date" required onchange="handleEventDateChange()" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">15-Day Balance Due Date</label>
+              <div id="preview-due-date" class="w-full px-3.5 py-2.5 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 font-semibold text-sm flex items-center justify-between">
+                <span>Select event date first</span>
+                <i class="fa-solid fa-clock text-amber-600"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Standard Package -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200"><strong>Main Lawn:</strong> गीता पैलेस परिसर</div>
+            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200"><strong>3 Rooms:</strong> 2 AC + 1 Non-AC</div>
+            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200"><strong>Included:</strong> Tent & Basic Light</div>
+          </div>
+
+          <!-- Special Add-ons -->
+          <div>
+            <div class="flex items-center justify-between border-b border-amber-200 pb-2 mb-2.5">
+              <h3 class="text-xs sm:text-sm font-bold uppercase text-royal-maroon">Special On-Demand Add-ons</h3>
+              <button type="button" onclick="addAddonRow()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold">
+                <i class="fa-solid fa-plus mr-1"></i>Add Item
+              </button>
+            </div>
+            <div id="addons-container" class="space-y-2">
+              <p id="no-addons-msg" class="text-xs text-slate-500 italic bg-slate-50 p-3 rounded-xl border border-dashed border-slate-300">
+                No special items added. Receipt will state: "None / कोई विशेष व्यवस्था नहीं".
+              </p>
+            </div>
+          </div>
+
+          <!-- Billing -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Base Package (₹) *</label>
+              <input type="number" id="inp-base-amount" required min="1000" value="85000" oninput="recalculateBookingTotals()" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl font-semibold text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Total Amount (₹)</label>
+              <input type="text" id="disp-total-amount" readonly value="₹85,000" class="w-full px-3 py-2.5 bg-slate-100 border border-slate-300 rounded-xl font-bold text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Advance Paid (₹) *</label>
+              <input type="number" id="inp-advance-amount" required min="0" value="25000" oninput="recalculateBookingTotals()" class="w-full px-3 py-2.5 border border-emerald-400 bg-emerald-50/40 rounded-xl font-bold text-emerald-800 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Balance Due (₹)</label>
+              <input type="text" id="disp-balance-amount" readonly value="₹60,000" class="w-full px-3 py-2.5 bg-rose-50 border border-rose-200 rounded-xl font-bold text-royal-maroon text-sm" />
+            </div>
+          </div>
+
+          <div class="max-w-xs">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Mode / भुगतान माध्यम</label>
+            <select id="inp-payment-mode" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl bg-white text-sm">
+              <option value="UPI / Online">UPI / Online</option>
+              <option value="Cash / नकद">Cash / नकद</option>
+              <option value="Bank Transfer / Cheque">Bank Transfer / Cheque</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-end gap-3 pt-3 border-t border-slate-200">
+            <label class="flex items-center gap-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl cursor-pointer sm:mr-auto">
+              <input type="checkbox" id="inp-auto-send" checked class="accent-emerald-600 w-4 h-4" />
+              <span>Auto-send WhatsApp & Email</span>
+            </label>
+            <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-royal-maroon hover:bg-royal-dark text-white font-bold text-sm shadow-md flex items-center justify-center gap-2">
+              <i class="fa-solid fa-paper-plane"></i><span>Generate Bill & Send</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: BILINGUAL RECEIPT & DISPATCH -->
+    <section id="view-receipt-dispatch" class="hidden space-y-5">
+      <div class="no-print bg-white rounded-2xl p-3.5 border border-amber-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <select id="receipt-booking-selector" onchange="selectReceiptBooking(this.value)" class="w-full lg:w-auto px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white min-w-[240px]"></select>
+        <div class="grid grid-cols-3 sm:flex gap-2">
+          <button onclick="window.print()" class="px-3 py-2.5 rounded-xl bg-slate-800 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-print"></i><span>Print</span>
+          </button>
+          <button onclick="triggerWhatsAppDispatch()" class="px-3 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5">
+            <i class="fa-brands fa-whatsapp text-base"></i><span>WhatsApp</span>
+          </button>
+          <button onclick="triggerEmailDispatch()" class="px-3 py-2.5 rounded-xl bg-royal-maroon text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-envelope"></i><span>Email</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div class="xl:col-span-7">
+          <div id="printable-receipt" class="bg-white rounded-2xl border-2 border-royal-maroon shadow-md p-5 sm:p-8 text-slate-900">
+            <div class="text-center border-b-2 border-royal-gold pb-3">
+              <div class="inline-block px-3 py-0.5 rounded-full bg-royal-cream border border-royal-gold text-royal-maroon text-[11px] font-bold uppercase mb-1">
+                Payment-Cum-Booking Receipt • भुगतान एवं बुकिंग रसीद
+              </div>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-royal-maroon">GEETA PALACE, MURENA</h2>
+              <h3 class="font-hindi text-lg sm:text-2xl font-bold text-royal-dark mt-0.5">गीता पैलेस, मुरैना (म.प्र.)</h3>
+              <p class="text-[11px] text-slate-600 mt-1">Contact: +91-70007-68168 | ddstsh@gmail.com</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 py-3 border-b border-slate-200 text-xs sm:text-sm">
+              <div class="space-y-1">
+                <div><span class="text-slate-500">Receipt No.:</span> <strong id="rec-no" class="text-royal-maroon"></strong></div>
+                <div><span class="text-slate-500">Booking Date:</span> <strong id="rec-book-date"></strong></div>
+                <div><span class="text-slate-500">Event:</span> <strong id="rec-event-type"></strong></div>
+              </div>
+              <div class="space-y-1 sm:text-right">
+                <div><span class="text-slate-500">Customer:</span> <strong id="rec-cust-name"></strong></div>
+                <div><span class="text-slate-500">Mobile:</span> <strong id="rec-cust-phone"></strong></div>
+                <div><span class="text-slate-500">Event Date:</span> <strong id="rec-event-date" class="text-royal-maroon"></strong></div>
+              </div>
+            </div>
+
+            <div class="py-3 border-b border-slate-200 text-xs sm:text-sm space-y-1.5">
+              <div class="flex justify-between"><span>1. Marriage Garden:</span><strong>Geeta Palace Main Lawn</strong></div>
+              <div class="flex justify-between"><span>2. Guest Rooms (3):</span><strong>2 AC + 1 Non-AC Room</strong></div>
+              <div class="flex justify-between"><span>3. Tent & Lighting:</span><strong class="text-emerald-700">Included / सम्मिलित</strong></div>
+              <div class="pt-1.5 border-t border-amber-200/70">
+                <div class="font-medium text-slate-700 mb-1">4. Special On-Demand Events:</div>
+                <div id="rec-addons-list" class="text-xs font-semibold bg-royal-ivory p-2 rounded-lg border border-amber-200"></div>
+              </div>
+            </div>
+
+            <div class="py-3 border-b border-slate-200">
+              <table class="w-full text-xs sm:text-sm border border-slate-200 rounded-xl overflow-hidden">
+                <tbody class="divide-y divide-slate-200">
+                  <tr class="bg-slate-50"><td class="py-2 px-3">Total Amount / कुल राशि</td><td id="rec-total-amt" class="py-2 px-3 text-right font-bold"></td></tr>
+                  <tr><td class="py-2 px-3 text-emerald-800">Advance Paid / अग्रिम <span id="rec-pay-mode" class="text-[11px] text-slate-500 block"></span></td><td id="rec-adv-amt" class="py-2 px-3 text-right font-bold text-emerald-700"></td></tr>
+                  <tr class="bg-rose-50/70"><td class="py-2 px-3 font-bold text-royal-maroon">Balance Due / शेष बकाया</td><td id="rec-bal-amt" class="py-2 px-3 text-right font-bold text-royal-maroon"></td></tr>
+                  <tr class="bg-amber-50"><td class="py-2 px-3 font-semibold text-amber-950">Deadline (15 Days Prior)</td><td id="rec-due-date" class="py-2 px-3 text-right font-bold text-amber-900"></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="pt-3 space-y-2 text-[11px] text-slate-700 leading-relaxed">
+              <h4 class="font-bold uppercase text-royal-maroon">Mandatory Terms & Collector Office Norms (मुरैना)</h4>
+              <ol class="list-decimal pl-4 space-y-1.5">
+                <li><strong>Electricity:</strong> Paid & provided by party hosting the function. (बिजली की भुगतान रसीद पार्टी द्वारा दी जाएगी।)</li>
+                <li><strong>15-Day Rule:</strong> Balance due 15 days before event with WhatsApp reminder. (शेष राशि 15 दिन पूर्व जमा करना अनिवार्य।)</li>
+                <li><strong>On-Demand:</strong> Only items explicitly written on this receipt are included.</li>
+                <li><strong>DJ & Firearms:</strong> Allowed/disallowed per Collector Office, Murena orders. (डी.जे. व आग्नेयास्त्र कलेक्टर कार्यालय, मुरैना के आदेशानुसार ही मान्य।)</li>
+                <li><strong>Responsibility:</strong> Party booking the garden is solely responsible for any illegal activity & Collector Office compliance.</li>
+              </ol>
+              <div class="grid grid-cols-2 gap-6 pt-8 mt-2 text-xs text-slate-600">
+                <div class="border-t border-slate-400 pt-1 font-semibold">Customer Signature</div>
+                <div class="border-t border-slate-400 pt-1 font-semibold text-right">For Geeta Palace, Murena</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="xl:col-span-5 space-y-4 no-print">
+          <div class="bg-white rounded-2xl border border-emerald-200 shadow-xs overflow-hidden">
+            <div class="bg-emerald-700 text-white px-4 py-3 flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-sm"><i class="fa-brands fa-whatsapp mr-1.5"></i>Green-API WhatsApp</h3>
+                <p id="wa-reminder-schedule-badge" class="text-[11px] text-emerald-100">Instance 710722686373</p>
+              </div>
+              <button onclick="copyWhatsAppText()" class="px-2.5 py-1 rounded-lg bg-white/15 text-xs font-semibold">Copy</button>
+            </div>
+            <div class="p-3.5 bg-[#e5ddd5]/40 space-y-3">
+              <div id="wa-15day-status-card" class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 space-y-2">
+                <div class="font-bold" id="wa-15day-date-label">15-Day Reminder: -</div>
+                <p id="wa-15day-desc" class="text-[11px] text-amber-800"></p>
+                <button onclick="send15DayReminder()" class="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">
+                  <i class="fa-brands fa-whatsapp mr-1"></i>Send 15-Day Reminder Now
+                </button>
+              </div>
+              <pre id="whatsapp-preview-box" class="whitespace-pre-wrap font-sans text-xs text-slate-800 bg-white p-3 rounded-xl border border-emerald-200 max-h-56 overflow-y-auto"></pre>
+              <button onclick="triggerWhatsAppDispatch()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Send Booking Receipt via Green-API</button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-amber-200 shadow-xs overflow-hidden">
+            <div class="bg-slate-800 text-white px-4 py-3">
+              <h3 class="font-bold text-sm"><i class="fa-solid fa-envelope mr-1.5 text-royal-gold"></i>Email Preview</h3>
+              <p id="email-to-label" class="text-[11px] text-slate-300"></p>
+            </div>
+            <div class="p-3.5 space-y-2.5">
+              <div class="text-xs bg-slate-50 p-2 rounded-lg border border-slate-200"><span id="email-from-to-preview" class="font-semibold"></span></div>
+              <div class="text-xs bg-slate-50 p-2 rounded-lg border border-slate-200"><span id="email-subject-preview" class="font-semibold"></span></div>
+              <button onclick="triggerEmailDispatch()" class="w-full py-2.5 rounded-xl bg-royal-maroon text-white text-xs font-bold">Send Official Bilingual Email</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ROOMS & RULES -->
+    <section id="view-rooms-facilities" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-5 border border-amber-200 shadow-xs">
+        <h2 class="text-lg font-bold text-royal-maroon">Geeta Palace, Murena — Rooms & Rules</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
+          <div class="p-4 rounded-2xl border-2 border-sky-200 bg-sky-50/50">
+            <span class="px-2 py-0.5 rounded bg-sky-600 text-white text-xs font-bold">ROOM 01 • AC</span>
+            <h3 class="font-bold mt-2">Bridal / VIP AC Room</h3>
+          </div>
+          <div class="p-4 rounded-2xl border-2 border-sky-200 bg-sky-50/50">
+            <span class="px-2 py-0.5 rounded bg-sky-600 text-white text-xs font-bold">ROOM 02 • AC</span>
+            <h3 class="font-bold mt-2">Groom / Family AC Room</h3>
+          </div>
+          <div class="p-4 rounded-2xl border-2 border-amber-200 bg-amber-50/50">
+            <span class="px-2 py-0.5 rounded bg-amber-700 text-white text-xs font-bold">ROOM 03 • NON-AC</span>
+            <h3 class="font-bold mt-2">Guest / Utility Non-AC Room</h3>
+          </div>
+        </div>
+        <div class="mt-4 p-4 rounded-2xl bg-slate-900 text-white border-l-4 border-royal-gold space-y-2 text-xs">
+          <h4 class="font-bold text-royal-gold">Collector Office, Murena Guidelines (कलेक्टर कार्यालय नियम)</h4>
+          <p>1. <strong>DJ Sound & Firearms:</strong> Allowed/disallowed strictly as per Collector Office, Murena orders.</p>
+          <p>2. <strong>Illegal Activity:</strong> Party booking the garden is solely responsible for any illegal activity & full compliance.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom App Navigation Bar (iPhone / Android) -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-amber-200 shadow-lg z-40 no-print" style="padding-bottom: env(safe-area-inset-bottom);">
+    <div class="grid grid-cols-4 h-16">
+      <button onclick="switchTab('dashboard')" id="m-tab-dashboard" class="m-nav-btn flex flex-col items-center justify-center gap-1 text-royal-maroon font-bold text-[11px]">
+        <i class="fa-solid fa-chart-pie text-lg"></i><span>Home</span>
+      </button>
+      <button onclick="switchTab('new-booking')" id="m-tab-new-booking" class="m-nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 text-[11px]">
+        <i class="fa-solid fa-calendar-plus text-lg"></i><span>Book</span>
+      </button>
+      <button onclick="switchTab('receipt-dispatch')" id="m-tab-receipt-dispatch" class="m-nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 text-[11px]">
+        <i class="fa-solid fa-file-invoice text-lg"></i><span>Receipt</span>
+      </button>
+      <button onclick="switchTab('rooms-facilities')" id="m-tab-rooms-facilities" class="m-nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 text-[11px]">
+        <i class="fa-solid fa-scale-balanced text-lg"></i><span>Rules</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-amber-200 overflow-hidden">
+      <div class="bg-royal-maroon text-white px-6 py-4 flex justify-between items-center">
+        <h3 class="font-bold text-base">Green-API & Email Settings</h3>
+        <button onclick="closeSettingsModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <form id="settings-modal-form" class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block font-bold mb-1">Dispatch Mode</label>
+          <select id="cfg-dispatch-mode" class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white">
+            <option value="greenapi">Green-API Direct REST (710722686373) + Email</option>
+            <option value="browser">Browser Launch Only (wa.me + Mail)</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block font-semibold mb-1">Host URL</label><input type="text" id="cfg-wa-host" value="https://7107.api.greenapi.com" class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono" /></div>
+          <div><label class="block font-semibold mb-1">Instance ID</label><input type="text" id="cfg-wa-phone-id" value="710722686373" class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono" /></div>
+          <div class="sm:col-span-2"><label class="block font-semibold mb-1">API Token</label><input type="password" id="cfg-wa-token" value="2cfa62d49de84c8f845396d2d69619234895a8d28be3413799" class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono" /></div>
+          <div><label class="block font-semibold mb-1">Sender Email</label><input type="email" id="cfg-sender-email" value="ddstsh@gmail.com" class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono" /></div>
+          <div><label class="block font-semibold mb-1">Admin Mobile</label><input type="text" id="cfg-admin-mobile" value="917000768168" class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono" /></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl border border-slate-300 font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-royal-maroon text-white font-bold">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function formatINR(a) { return '₹' + Number(a || 0).toLocaleString('en-IN'); }
+    function subtractDays(dateStr, days) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr + 'T00:00:00');
+      d.setDate(d.getDate() - days);
+      return d.toISOString().split('T')[0];
+    }
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return '-';
+      return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+    function daysFromToday(dateStr) {
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      return Math.round((new Date(dateStr + 'T00:00:00') - today) / (1000 * 60 * 60 * 24));
+    }
+
+    const STORAGE_KEY = 'geeta_palace_murena_erp_v3';
+    const defaultBookings = [
+      { id: 'GP-2026-101', bookingDate: '2026-11-10', customerName: 'Vikram Singh Tomar / विक्रम सिंह तोमर', phone: '9826245110', email: 'vikram.tomar.murena@gmail.com', eventType: 'Wedding / शादी समारोह', eventDate: '2027-01-22', baseAmount: 95000, addons: [{ name: 'Royal Flower Gate / शाही फूलों का मंडप', amount: 15000 }], advancePaid: 50000, paymentMode: 'UPI / Online' },
+      { id: 'GP-2026-102', bookingDate: '2026-11-28', customerName: 'Dr. Anurag Gupta / डॉ. अनुराग गुप्ता', phone: '9425118890', email: 'anurag.gupta.clinic@gmail.com', eventType: 'Reception / रिसेप्शन', eventDate: '2027-01-04', baseAmount: 85000, addons: [{ name: 'DJ Sound & LED / डीजे साउंड', amount: 12000 }], advancePaid: 40000, paymentMode: 'Bank Transfer / NEFT' },
+      { id: 'GP-2026-103', bookingDate: '2026-12-02', customerName: 'Mahesh Chand Garg / महेश चंद्र गर्ग', phone: '9993077412', email: 'mcgarg.traders@gmail.com', eventType: 'Tilak & Engagement / तिलक', eventDate: '2027-02-14', baseAmount: 75000, addons: [], advancePaid: 75000, paymentMode: 'Cash / नकद' }
+    ];
+
+    let bookings = [];
+    try { bookings = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultBookings; } catch (e) { bookings = defaultBookings; }
+    function saveBookingsToStorage() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings)); } catch (e) {} }
+
+    let selectedReceiptId = bookings[0].id;
+    const SETTINGS_KEY = 'geeta_palace_dispatch_cfg_v3';
+    const DEFAULT_CFG = { mode: 'greenapi', waHost: 'https://7107.api.greenapi.com', waPhoneId: '710722686373', waToken: '2cfa62d49de84c8f845396d2d69619234895a8d28be3413799', senderEmail: 'ddstsh@gmail.com', adminMobile: '917000768168' };
+    let dispatchConfig = { ...DEFAULT_CFG };
+    try { const s = localStorage.getItem(SETTINGS_KEY); if (s) dispatchConfig = { ...DEFAULT_CFG, ...JSON.parse(s) }; } catch (e) {}
+
+    function openSettingsModal() {
+      document.getElementById('cfg-dispatch-mode').value = dispatchConfig.mode;
+      document.getElementById('cfg-wa-host').value = dispatchConfig.waHost;
+      document.getElementById('cfg-wa-phone-id').value = dispatchConfig.waPhoneId;
+      document.getElementById('cfg-wa-token').value = dispatchConfig.waToken;
+      document.getElementById('cfg-sender-email').value = dispatchConfig.senderEmail;
+      document.getElementById('cfg-admin-mobile').value = dispatchConfig.adminMobile;
+      document.getElementById('settings-modal').classList.replace('hidden', 'flex');
+    }
+    function closeSettingsModal() { document.getElementById('settings-modal').classList.replace('flex', 'hidden'); }
+    document.getElementById('settings-modal-form').addEventListener('submit', e => {
+      e.preventDefault();
+      dispatchConfig = {
+        mode: document.getElementById('cfg-dispatch-mode').value,
+        waHost: document.getElementById('cfg-wa-host').value.trim() || DEFAULT_CFG.waHost,
+        waPhoneId: document.getElementById('cfg-wa-phone-id').value.trim() || DEFAULT_CFG.waPhoneId,
+        waToken: document.getElementById('cfg-wa-token').value.trim() || DEFAULT_CFG.waToken,
+        senderEmail: document.getElementById('cfg-sender-email').value.trim() || DEFAULT_CFG.senderEmail,
+        adminMobile: document.getElementById('cfg-admin-mobile').value.trim() || DEFAULT_CFG.adminMobile
+      };
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(dispatchConfig)); } catch (err) {}
+      document.getElementById('hdr-wa-id').textContent = dispatchConfig.waPhoneId;
+      document.getElementById('hdr-email-id').textContent = dispatchConfig.senderEmail;
+      closeSettingsModal();
+      showToast('Saved', `Instance ${dispatchConfig.waPhoneId} & ${dispatchConfig.senderEmail} updated.`);
+    });
+
+    function formatChatId(p) {
+      let d = String(p || '').replace(/\D/g, '');
+      if (d.length === 10) d = '91' + d;
+      else if (d.startsWith('0') && d.length === 11) d = '91' + d.slice(1);
+      return `${d}@c.us`;
+    }
+
+    async function dispatchViaGreenApi(phone, msg) {
+      const chatId = formatChatId(phone);
+      const cleanDigits = chatId.replace('@c.us', '');
+      if (dispatchConfig.mode === 'greenapi' && dispatchConfig.waPhoneId && dispatchConfig.waToken) {
+        try {
+          const url = `${dispatchConfig.waHost.replace(/\/+$/, '')}/waInstance${dispatchConfig.waPhoneId}/sendMessage/${dispatchConfig.waToken}`;
+          const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chatId, message: msg }) });
+          if (res.ok) { showToast('WhatsApp Sent!', `Delivered via Green-API to +${cleanDigits}.`); return true; }
+          throw new Error('HTTP ' + res.status);
+        } catch (e) {
+          window.open(`https://wa.me/${cleanDigits}?text=${encodeURIComponent(msg)}`, '_blank');
+          showToast('Opening WhatsApp...', `Fallback launch for +${cleanDigits}.`, 'warning');
+          return false;
+        }
+      }
+      window.open(`https://wa.me/${cleanDigits}?text=${encodeURIComponent(msg)}`, '_blank');
+      return true;
+    }
+
+    function getFin(b) {
+      const addonsTotal = (b.addons || []).reduce((s, x) => s + Number(x.amount || 0), 0);
+      const totalAmount = Number(b.baseAmount || 0) + addonsTotal;
+      const balanceDue = Math.max(0, totalAmount - Number(b.advancePaid || 0));
+      const dueDate = subtractDays(b.eventDate, 15);
+      return { addonsTotal, totalAmount, balanceDue, dueDate, daysToDueDate: daysFromToday(dueDate) };
+    }
+
+    function showToast(title, message, type = 'success') {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bc = type === 'error' ? 'border-rose-600' : type === 'warning' ? 'border-amber-500' : 'border-emerald-600';
+      el.className = `pointer-events-auto bg-white border-l-4 ${bc} rounded-xl shadow-lg p-3 text-xs text-slate-800`;
+      el.innerHTML = `<div class="font-bold">${title}</div><div class="text-slate-600 mt-0.5">${message}</div>`;
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }
+
+    function switchTab(t) {
+      ['dashboard', 'new-booking', 'receipt-dispatch', 'rooms-facilities'].forEach(v => {
+        document.getElementById(`view-${v}`)?.classList.add('hidden');
+        const db = document.getElementById(`tab-${v}`);
+        if (db) { db.classList.remove('bg-royal-gold', 'text-slate-950'); db.classList.add('text-white/90'); }
+        const mb = document.getElementById(`m-tab-${v}`);
+        if (mb) { mb.classList.remove('text-royal-maroon', 'font-bold'); mb.classList.add('text-slate-500'); }
+      });
+      document.getElementById(`view-${t}`)?.classList.remove('hidden');
+      const adb = document.getElementById(`tab-${t}`);
+      if (adb) { adb.classList.add('bg-royal-gold', 'text-slate-950'); adb.classList.remove('text-white/90'); }
+      const amb = document.getElementById(`m-tab-${t}`);
+      if (amb) { amb.classList.add('text-royal-maroon', 'font-bold'); amb.classList.remove('text-slate-500'); }
+      if (t === 'receipt-dispatch') { populateReceiptSelector(); renderReceiptAndDispatch(selectedReceiptId); }
+      if (t === 'dashboard') renderDashboard();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderDashboard() {
+      let col = 0, pend = 0, urg = 0;
+      bookings.forEach(b => {
+        const f = getFin(b);
+        col += Number(b.advancePaid || 0); pend += f.balanceDue;
+        if (f.balanceDue > 0 && f.daysToDueDate <= 7) urg++;
+      });
+      document.getElementById('kpi-total-bookings').textContent = bookings.length;
+      document.getElementById('kpi-total-collected').textContent = formatINR(col);
+      document.getElementById('kpi-total-pending').textContent = formatINR(pend);
+      document.getElementById('kpi-urgent-alerts').textContent = urg;
+      renderBookingsTable();
+    }
+
+    function renderBookingsTable() {
+      const tb = document.getElementById('bookings-table-body');
+      const q = (document.getElementById('search-bookings')?.value || '').toLowerCase();
+      const st = document.getElementById('filter-status')?.value || 'all';
+      const list = bookings.filter(b => {
+        const f = getFin(b);
+        const match = b.customerName.toLowerCase().includes(q) || b.phone.includes(q) || b.id.toLowerCase().includes(q);
+        if (!match) return false;
+        if (st === 'pending') return f.balanceDue > 0;
+        if (st === 'paid') return f.balanceDue === 0;
+        return true;
+      });
+      tb.innerHTML = list.map(b => {
+        const f = getFin(b);
+        const paid = f.balanceDue === 0;
+        return `<tr class="hover:bg-royal-ivory/70">
+          <td class="py-3 px-4 align-top"><div class="font-bold text-royal-maroon">${b.id}</div><div class="text-xs font-semibold">${formatDisplayDate(b.eventDate)}</div></td>
+          <td class="py-3 px-4 align-top"><div class="font-semibold text-xs sm:text-sm">${b.customerName}</div><div class="text-[11px] text-slate-600">+91-${b.phone}</div></td>
+          <td class="py-3 px-4 align-top hidden sm:table-cell text-xs">Lawn + 3 Rooms (2 AC, 1 Non-AC)</td>
+          <td class="py-3 px-4 align-top text-xs"><div>Total: <strong>${formatINR(f.totalAmount)}</strong></div><div class="font-bold ${paid ? 'text-emerald-700' : 'text-royal-maroon'}">Bal: ${formatINR(f.balanceDue)}</div></td>
+          <td class="py-3 px-4 align-top text-right"><div class="flex flex-wrap justify-end gap-1.5">
+            <button onclick="openReceiptForBooking('${b.id}')" class="px-2.5 py-1.5 rounded-xl bg-royal-maroon text-white text-xs font-semibold">Receipt</button>
+            ${!paid ? `<button onclick="openPaymentModal('${b.id}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Pay</button>` : ''}
+          </div></td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="5" class="py-8 text-center text-slate-500">No bookings found.</td></tr>`;
+    }
+
+    function handleEventDateChange() {
+      const d = document.getElementById('inp-event-date').value;
+      const box = document.getElementById('preview-due-date');
+      const alertBox = document.getElementById('date-conflict-alert');
+      if (!d) { box.innerHTML = '<span>Select event date first</span>'; alertBox.classList.add('hidden'); return; }
+      box.innerHTML = `<span>${formatDisplayDate(subtractDays(d, 15))}</span><i class="fa-solid fa-calendar-check text-amber-700"></i>`;
+      const ex = bookings.find(b => b.eventDate === d);
+      if (ex) { document.getElementById('date-conflict-msg').textContent = `Booked for ${ex.customerName} (${ex.id}).`; alertBox.classList.remove('hidden'); }
+      else alertBox.classList.add('hidden');
+    }
+
+    function addAddonRow() {
+      document.getElementById('no-addons-msg')?.classList.add('hidden');
+      const r = document.createElement('div');
+      r.className = 'addon-row flex gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200';
+      r.innerHTML = `<input type="text" placeholder="Item (Hindi/English)" required class="addon-name flex-1 px-2.5 py-2 text-xs border border-slate-300 rounded-lg" /><input type="number" value="5000" min="0" oninput="recalculateBookingTotals()" class="addon-amount w-24 px-2.5 py-2 text-xs border border-slate-300 rounded-lg font-semibold" /><button type="button" onclick="this.closest('.addon-row').remove();recalculateBookingTotals()" class="px-2.5 py-2 rounded-lg bg-rose-100 text-rose-700 text-xs"><i class="fa-solid fa-trash"></i></button>`;
+      document.getElementById('addons-container').appendChild(r);
+      recalculateBookingTotals();
+    }
+
+    function recalculateBookingTotals() {
+      const base = Number(document.getElementById('inp-base-amount').value || 0);
+      let add = 0; document.querySelectorAll('.addon-amount').forEach(i => add += Number(i.value || 0));
+      const total = base + add;
+      const adv = Number(document.getElementById('inp-advance-amount').value || 0);
+      document.getElementById('disp-total-amount').value = formatINR(total);
+      document.getElementById('disp-balance-amount').value = formatINR(Math.max(0, total - adv));
+    }
+
+    document.getElementById('new-booking-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const d = document.getElementById('inp-event-date').value;
+      if (bookings.find(b => b.eventDate === d)) { showToast('Date Conflict', 'Already booked.', 'error'); return; }
+      const addons = [];
+      document.querySelectorAll('.addon-row').forEach(r => {
+        const name = r.querySelector('.addon-name').value.trim();
+        const amount = Number(r.querySelector('.addon-amount').value || 0);
+        if (name) addons.push({ name, amount });
+      });
+      const nb = {
+        id: `GP-2026-${101 + bookings.length}`,
+        bookingDate: new Date().toISOString().split('T')[0],
+        customerName: document.getElementById('inp-name').value.trim(),
+        phone: document.getElementById('inp-phone').value.trim(),
+        email: document.getElementById('inp-email').value.trim(),
+        eventType: document.getElementById('inp-event-type').value,
+        eventDate: d,
+        baseAmount: Number(document.getElementById('inp-base-amount').value || 0),
+        addons,
+        advancePaid: Number(document.getElementById('inp-advance-amount').value || 0),
+        paymentMode: document.getElementById('inp-payment-mode').value
+      };
+      bookings.unshift(nb); saveBookingsToStorage(); selectedReceiptId = nb.id;
+      const auto = document.getElementById('inp-auto-send')?.checked;
+      e.target.reset(); recalculateBookingTotals(); handleEventDateChange();
+      switchTab('receipt-dispatch');
+      if (auto) {
+        await dispatchViaGreenApi(nb.phone, buildMsg(nb));
+        setTimeout(() => { window.location.href = `mailto:${encodeURIComponent(nb.email)}?subject=${encodeURIComponent('Booking Receipt ' + nb.id + ' — Geeta Palace, Murena')}&body=${encodeURIComponent(buildMsg(nb).replace(/\*/g, ''))}`; }, 500);
+      }
+    });
+
+    function openReceiptForBooking(id) { selectedReceiptId = id; switchTab('receipt-dispatch'); }
+    function populateReceiptSelector() {
+      document.getElementById('receipt-booking-selector').innerHTML = bookings.map(b => `<option value="${b.id}" ${b.id === selectedReceiptId ? 'selected' : ''}>${b.id} — ${b.customerName}</option>`).join('');
+    }
+    function selectReceiptBooking(id) { selectedReceiptId = id; renderReceiptAndDispatch(id); }
+
+    function buildMsg(b) {
+      const f = getFin(b);
+      const ad = b.addons?.length ? b.addons.map(a => `${a.name} (${formatINR(a.amount)})`).join(', ') : 'None / कोई विशेष व्यवस्था नहीं';
+      return `*GEETA PALACE, MURENA | गीता पैलेस, मुरैना*\n• Receipt: *${b.id}*\n• Customer: *${b.customerName}*\n• Event Date: *${formatDisplayDate(b.eventDate)}* (${b.eventType})\n• Rooms: *3 Rooms (2 AC + 1 Non-AC)* + Lawn + Tent & Light\n• Special: *${ad}*\n• Total: *${formatINR(f.totalAmount)}* | Advance: *${formatINR(b.advancePaid)}*\n• *Balance Due: ${formatINR(f.balanceDue)}* (Due: ${formatDisplayDate(f.dueDate)})\n\n*Rules (Collector Office, Murena):* Electricity paid by party. Balance due 15 days prior. DJ & firearms per Collector Office, Murena orders. Party solely responsible for any illegal activity. 🙏`;
+    }
+
+    function renderReceiptAndDispatch(id) {
+      const b = bookings.find(x => x.id === id) || bookings[0];
+      if (!b) return;
+      selectedReceiptId = b.id;
+      const f = getFin(b);
+      document.getElementById('rec-no').textContent = b.id;
+      document.getElementById('rec-book-date').textContent = formatDisplayDate(b.bookingDate);
+      document.getElementById('rec-event-type').textContent = b.eventType;
+      document.getElementById('rec-cust-name').textContent = b.customerName;
+      document.getElementById('rec-cust-phone').textContent = `+91-${b.phone}`;
+      document.getElementById('rec-event-date').textContent = formatDisplayDate(b.eventDate);
+      document.getElementById('rec-addons-list').innerHTML = b.addons?.length ? b.addons.map(a => `<div class="flex justify-between"><span>• ${a.name}</span><span>${formatINR(a.amount)}</span></div>`).join('') : 'None / कोई विशेष व्यवस्था नहीं';
+      document.getElementById('rec-total-amt').textContent = formatINR(f.totalAmount);
+      document.getElementById('rec-pay-mode').textContent = b.paymentMode;
+      document.getElementById('rec-adv-amt').textContent = formatINR(b.advancePaid);
+      document.getElementById('rec-bal-amt').textContent = formatINR(f.balanceDue);
+      document.getElementById('rec-due-date').textContent = formatDisplayDate(f.dueDate);
+      const m = buildMsg(b);
+      document.getElementById('whatsapp-preview-box').textContent = m;
+      document.getElementById('email-to-label').textContent = `From: ${dispatchConfig.senderEmail} → ${b.email}`;
+      document.getElementById('email-from-to-preview').textContent = `${dispatchConfig.senderEmail} → ${b.email}`;
+      document.getElementById('email-subject-preview').textContent = `Receipt ${b.id} — Geeta Palace, Murena`;
+      const sc = document.getElementById('wa-15day-status-card');
+      if (f.balanceDue === 0) sc.classList.add('hidden');
+      else { sc.classList.remove('hidden'); document.getElementById('wa-15day-date-label').textContent = `15-Day Reminder: ${formatDisplayDate(f.dueDate)}`; document.getElementById('wa-15day-desc').textContent = f.daysToDueDate < 0 ? `Overdue by ${Math.abs(f.daysToDueDate)} day(s)!` : `Due in ${f.daysToDueDate} day(s).`; }
+    }
+
+    function copyWhatsAppText() { navigator.clipboard?.writeText(document.getElementById('whatsapp-preview-box').textContent); showToast('Copied!', 'Message copied.'); }
+    function triggerWhatsAppDispatch() { const b = bookings.find(x => x.id === selectedReceiptId); if (b) dispatchViaGreenApi(b.phone, buildMsg(b)); }
+    function send15DayReminder() {
+      const b = bookings.find(x => x.id === selectedReceiptId); if (!b) return;
+      const f = getFin(b);
+      dispatchViaGreenApi(b.phone, `*15-DAY PAYMENT REMINDER*\n*GEETA PALACE, MURENA | गीता पैलेस, मुरैना*\nReceipt: *${b.id}* | Event: *${formatDisplayDate(b.eventDate)}*\nBalance Due: *${formatINR(f.balanceDue)}* (Due: ${formatDisplayDate(f.dueDate)})\nकृपया शेष राशि जमा करें और कलेक्टर कार्यालय, मुरैना के नियमों का पालन करें। 🙏`);
+    }
+    function triggerEmailDispatch() {
+      const b = bookings.find(x => x.id === selectedReceiptId); if (!b) return;
+      window.open(`mailto:${encodeURIComponent(b.email)}?subject=${encodeURIComponent('Receipt ' + b.id + ' — Geeta Palace, Murena')}&body=${encodeURIComponent(buildMsg(b).replace(/\*/g, ''))}`, '_blank');
+    }
+
+    function openPaymentModal(id) {
+      const b = bookings.find(x => x.id === id); if (!b) return;
+      const f = getFin(b);
+      document.getElementById('modal-booking-id').value = b.id;
+      document.getElementById('modal-customer-name').textContent = b.customerName;
+      document.getElementById('modal-pending-amount').textContent = formatINR(f.balanceDue);
+      document.getElementById('modal-pay-amount').value = f.balanceDue;
+      document.getElementById('modal-pay-amount').max = f.balanceDue;
+      document.getElementById('payment-modal').classList.replace('hidden', 'flex');
+    }
+    function closePaymentModal() { document.getElementById('payment-modal').classList.replace('flex', 'hidden'); }
+    document.getElementById('payment-modal-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const b = bookings.find(x => x.id === document.getElementById('modal-booking-id').value);
+      const amt = Number(document.getElementById('modal-pay-amount').value || 0);
+      if (b && amt > 0) {
+        b.advancePaid = Number(b.advancePaid) + amt;
+        b.paymentMode += ` + ${document.getElementById('modal-pay-mode').value}`;
+        saveBookingsToStorage(); closePaymentModal(); renderDashboard();
+        showToast('Updated!', `${formatINR(amt)} recorded for ${b.customerName}.`);
+      }
+    });
+
+    window.onload = () => {
+      document.getElementById('hdr-wa-id').textContent = dispatchConfig.waPhoneId;
+      document.getElementById('hdr-email-id').textContent = dispatchConfig.senderEmail;
+      renderDashboard();
+    };
+  </script>
+</body>
+</html>
